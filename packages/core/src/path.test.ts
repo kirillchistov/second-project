@@ -72,8 +72,16 @@ describe('каталог со своими уровнями и префиксо�
       lessonPrefix: PRODUCT_CATALOG.lessonPrefix,
     });
     expect(product.map((unit) => unit.lessons.map((lesson) => lesson.id))).toEqual([
-      ['product-discovery-1', 'product-discovery-2'],
+      ['product-discovery-1', 'product-discovery-2', 'product-discovery-3', 'product-discovery-4'],
+      ['product-research-1', 'product-research-2', 'product-research-3'],
+      ['product-metrics-1', 'product-metrics-2', 'product-metrics-3', 'product-metrics-4'],
+      ['product-delivery-1', 'product-delivery-2', 'product-delivery-3', 'product-delivery-4'],
+      ['product-growth-1', 'product-growth-2', 'product-growth-3', 'product-growth-4'],
+      ['product-analytics-1', 'product-analytics-2', 'product-analytics-3'],
+      ['product-templates-1', 'product-templates-2', 'product-templates-3', 'product-templates-4', 'product-templates-5', 'product-templates-6', 'product-templates-7'],
     ]);
+    expect(product.flatMap((unit) => unit.lessons).every((lesson) => lesson.id.startsWith('product-'))).toBe(true);
+    expect(product.flatMap((unit) => unit.lessons).some((lesson) => lesson.id.startsWith('core-'))).toBe(false);
     const first = lessonItems(product[0].lessons[0]).find((item) => item.kind === 'card');
     expect(first?.skill).toBe('product:q:problem-brief');
     expect(product[0].lessons[0].questions.map((q) => q.level)).toEqual(['practice', 'practice', 'practice']);

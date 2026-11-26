@@ -8,7 +8,7 @@ export function ProductAbout() {
       <header className="page-header">
         <h1>О проекте</h1>
         <p className="page-header__lead">
-          {SITE_NAME} — короткий путь для продакта на том же движке уроков, что и React Refresher.
+          {SITE_NAME} — путь для продакта на том же движке уроков, что и React Refresher.
           Свой каталог, свои уроки и свой прогресс. Банк вопросов по React сюда не входит.
         </p>
       </header>
@@ -16,7 +16,7 @@ export function ProductAbout() {
         <h2>Как пользоваться</h2>
         <ul>
           <li>
-            <strong><Link to="/learn">Путь</Link></strong> — два урока: бриф, дерево возможностей и one-pager, затем карточка эксперимента.
+            <strong><Link to="/learn">Путь</Link></strong> — discovery, исследования, метрики, поставка, запуск, чтение цифр и блок шаблонов. Первые уроки собирают бриф, дерево возможностей, one-pager и карточку эксперимента.
           </li>
           <li>
             <strong><Link to="/questions">Шаблоны</Link></strong> — текст, который копируют в рабочий документ. Рядом квиз: когда шаблон уместен и какой выбор в нём ошибочен.

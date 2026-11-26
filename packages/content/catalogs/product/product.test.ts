@@ -9,8 +9,9 @@ const EXERCISES = loadExercises(join(ROOT, 'exercises'));
 const REACT = loadQuestions();
 
 describe('продуктовый каталог', () => {
-  test('короткий путь из четырёх шаблонов и своего уровня, не из грейдов React', () => {
-    expect(QUESTIONS.map((q) => q.slug)).toEqual([
+  test('путь из своих вопросов и уровня практика, не из грейдов React', () => {
+    expect(QUESTIONS).toHaveLength(86);
+    expect(QUESTIONS.slice(0, 4).map((q) => q.slug)).toEqual([
       'problem-brief',
       'opportunity-tree',
       'one-pager',
