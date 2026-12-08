@@ -119,7 +119,13 @@ export function Layout() {
 
       <footer className="footer">
         <div className="footer__inner">
-          <span>{CATALOG_ID === 'react' ? `${SITE_NAME} · 224 вопроса для собеседования по React` : `${SITE_NAME} · шаблоны в работу`}</span>
+          <span>
+            {CATALOG_ID === 'react'
+              ? `${SITE_NAME} · 224 вопроса для собеседования по React`
+              : CATALOG_ID === 'marketing'
+                ? `${SITE_NAME} · вопросы ещё собираются`
+                : `${SITE_NAME} · шаблоны в работу`}
+          </span>
           <span>
             {CATALOG_ID === 'react' ? (
               <>

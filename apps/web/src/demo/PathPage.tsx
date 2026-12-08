@@ -143,18 +143,20 @@ function Unit({ unit, hasSkill }: { unit: PathUnit; hasSkill: (skill: string) =>
         <p>{unit.goal}</p>
         <div className="unit__meter">
           <div className="progress" aria-hidden="true">
-            <div className="progress__bar" style={{ width: `${(completed / unit.lessons.length) * 100}%` }} />
+            <div className="progress__bar" style={{ width: `${unit.lessons.length === 0 ? 0 : (completed / unit.lessons.length) * 100}%` }} />
           </div>
           <span>
             {completed}/{unit.lessons.length}
           </span>
         </div>
       </div>
-      <ol className="commits">
-        {unit.lessons.map((lesson, index) => (
-          <Commit key={lesson.id} lesson={lesson} status={statuses[index]} last={index === unit.lessons.length - 1} />
-        ))}
-      </ol>
+      {unit.lessons.length > 0 && (
+        <ol className="commits">
+          {unit.lessons.map((lesson, index) => (
+            <Commit key={lesson.id} lesson={lesson} status={statuses[index]} last={index === unit.lessons.length - 1} />
+          ))}
+        </ol>
+      )}
     </section>
   );
 }

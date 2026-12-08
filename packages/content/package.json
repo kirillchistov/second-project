@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./product": "./catalogs/product/catalog.ts",
+    "./marketing": "./catalogs/marketing/catalog.ts",
     "./exercises": "./src/exercises.ts",
     "./node": "./src/node.ts",
     "./bundle.json": "./dist/content.json",

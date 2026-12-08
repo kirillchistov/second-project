@@ -1,5 +1,5 @@
 import type { Level, Question, TopicId } from '@rr/content';
-import { QUESTIONS } from './questions.react.ts';
+import { QUESTIONS } from './bank';
 
 export { QUESTIONS };
 export const questionBySlug = new Map(QUESTIONS.map((q) => [q.slug, q]));

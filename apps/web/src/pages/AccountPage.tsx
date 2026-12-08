@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { CATALOG_CHOICES, chooseCatalog, readCatalogChoice } from '../catalog/choice';
 import { SITE_NAME } from '../catalog/site';
 import { authErrorMessage, signIn, signOut, signUp } from '../lib/account';
 import { useAccount } from '../lib/session';
@@ -12,10 +13,34 @@ export function AccountPage() {
   return (
     <div className="container container--narrow page">
       <title>{`Аккаунт — ${SITE_NAME}`}</title>
+      <PathChoice />
       {account.status === 'loading' && null}
       {account.status === 'guest' && <AuthForm />}
       {account.status === 'signed-in' && <Profile nickname={account.user.nickname} email={account.user.email} />}
     </div>
+  );
+}
+
+function PathChoice() {
+  const current = readCatalogChoice();
+  return (
+    <section className="setup__group">
+      <h2>Путь</h2>
+      <p className="setup__hint">Прогресс каждого пути хранится отдельно.</p>
+      <div className="segmented" role="group" aria-label="Путь">
+        {CATALOG_CHOICES.map((choice) => (
+          <button
+            key={choice.id}
+            type="button"
+            className={current === choice.id ? 'is-active' : ''}
+            aria-pressed={current === choice.id}
+            onClick={() => chooseCatalog(choice.id)}
+          >
+            {choice.label}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

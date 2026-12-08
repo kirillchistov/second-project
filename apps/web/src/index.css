@@ -1366,6 +1366,9 @@ h3 {
   font-size: 0.92rem;
   color: var(--text-muted);
 }
+.session .segmented {
+  margin-top: 16px;
+}
 .session__top > span:first-child {
   display: inline-flex;
   align-items: center;

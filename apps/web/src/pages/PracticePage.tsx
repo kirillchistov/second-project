@@ -9,7 +9,6 @@ import { checkAnswer, formatDuration, plural, shuffle, TIMER_MODE_OPTIONS, type 
 import { QUESTIONS } from '../data/questions';
 import { quizByQuestion } from '../data/quizzes';
 import { burst, celebrate } from '../lib/confetti';
-import { isPromoted, recordQuizAnswer } from '../lib/promotion';
 import { useElapsedSeconds } from '../lib/timer';
 
 type Grade = 'know' | 'partial' | 'dont';
@@ -52,6 +51,7 @@ type State =
 type Action =
   | { type: 'start'; questions: Question[]; timer: TimerMode; answerMode: AnswerMode }
   | { type: 'reveal' }
+  | { type: 'mode'; answerMode: AnswerMode }
   | { type: 'grade'; grade: Grade }
   | { type: 'finish' }
   | { type: 'reset' };
@@ -71,6 +71,9 @@ function reducer(state: State, action: Action): State {
       };
     case 'reveal':
       return state.phase === 'running' ? { ...state, revealed: true } : state;
+    case 'mode':
+      if (state.phase !== 'running' || state.answerMode === action.answerMode) return state;
+      return { ...state, answerMode: action.answerMode, revealed: false };
     case 'grade': {
       if (state.phase !== 'running' || !state.revealed) return state;
       const grades = { ...state.grades, [state.questions[state.index].slug]: action.grade };
@@ -159,7 +162,7 @@ function PracticeSetup({
       <header className="page-header">
         <h1>Тренировка</h1>
         <p className="page-header__lead">
-          Выберите режим тренировки: без вариантов ответа (рекомендуемый) или с вариантамиВ конце — список того, что стоит повторить.
+          Режим можно выбрать до старта и сменить на любом вопросе. В конце — список того, что стоит повторить.
         </p>
       </header>
 
@@ -299,8 +302,7 @@ function PracticeRun({
   dispatch: React.Dispatch<Action>;
 }) {
   const question = state.questions[state.index];
-  const promoted = state.answerMode === 'quiz' && isPromoted(question);
-  const quiz = state.answerMode === 'quiz' && !promoted ? quizByQuestion.get(question.slug) : undefined;
+  const quiz = state.answerMode === 'quiz' ? quizByQuestion.get(question.slug) : undefined;
   const limit = TIMER_MODE_OPTIONS.find((t) => t.id === state.timer)!.seconds;
   const elapsed = useElapsedSeconds(state.questionStartedAt, !state.revealed);
   const remaining = limit - elapsed;
@@ -342,24 +344,38 @@ function PracticeRun({
           Завершить
         </button>
       </div>
+      <div className="segmented" role="group" aria-label="Как отвечать">
+        {ANSWER_MODES.map((mode) => (
+          <button
+            key={mode.id}
+            type="button"
+            className={state.answerMode === mode.id ? 'is-active' : ''}
+            aria-pressed={state.answerMode === mode.id}
+            onClick={() => dispatch({ type: 'mode', answerMode: mode.id })}
+          >
+            {mode.label}
+          </button>
+        ))}
+      </div>
       <div className="progress" aria-hidden="true">
         <div className="progress__bar" style={{ width: `${(state.index / state.questions.length) * 100}%` }} />
       </div>
 
+      {state.answerMode === 'quiz' && !quiz && (
+        <p className="setup__hint">У этого вопроса нет вариантов. Ответьте своими словами или вернитесь к ним на следующем.</p>
+      )}
+
       {quiz ? (
         <QuizCard
-          key={question.slug}
+          key={`${question.slug}-quiz`}
           question={question}
           quiz={quiz}
           revealed={state.revealed}
           onReveal={() => dispatch({ type: 'reveal' })}
-          onNext={(correct) => {
-            recordQuizAnswer(question, correct);
-            dispatch({ type: 'grade', grade: correct ? 'know' : 'dont' });
-          }}
+          onNext={(correct) => dispatch({ type: 'grade', grade: correct ? 'know' : 'dont' })}
         />
       ) : (
-        <FreeCard key={question.slug} question={question} revealed={state.revealed} promoted={promoted} dispatch={dispatch} />
+        <FreeCard key={`${question.slug}-free`} question={question} revealed={state.revealed} dispatch={dispatch} />
       )}
     </div>
   );
@@ -368,12 +384,10 @@ function PracticeRun({
 function FreeCard({
   question,
   revealed,
-  promoted,
   dispatch,
 }: {
   question: Question;
   revealed: boolean;
-  promoted?: boolean;
   dispatch: React.Dispatch<Action>;
 }) {
   const [showDetails, setShowDetails] = useState(false);
@@ -388,9 +402,6 @@ function FreeCard({
         <TopicTag topic={question.topic} />
         <span className="flashcard__num">№{question.number}</span>
       </div>
-      {promoted && !revealed && (
-        <p className="promoted-note">Этот вопрос уже легко узнаётся среди вариантов — попробуйте сформулировать сами</p>
-      )}
       <h1 className="flashcard__title">{question.title}</h1>
 
       {!revealed ? (

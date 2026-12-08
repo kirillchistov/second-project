@@ -1,5 +1,5 @@
 import type { QuizExercise } from '@rr/content';
-import { exercises } from './exercises.react.ts';
+import { exercises } from './exercises.product';
 
 const map = new Map<string, QuizExercise>();
 for (const exercise of exercises) {

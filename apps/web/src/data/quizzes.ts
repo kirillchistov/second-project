@@ -1,1 +1,1 @@
-export { quizByQuestion } from './quizzes.react.ts';
+export { quizByQuestion } from './bank';

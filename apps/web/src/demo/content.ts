@@ -1,7 +1,6 @@
 import { buildPath, itemsById, type PathContent } from '@rr/core';
-import { exercises } from '../data/exercises.react.ts';
 import { lessonPrefix, levelOrder, TOPICS, UNITS } from '../catalog/site';
-import { QUESTIONS } from '../data/questions';
+import { exercises, QUESTIONS } from '../data/bank';
 
 export const CONTENT: PathContent = {
   units: UNITS,

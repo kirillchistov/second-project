@@ -1,21 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-/** В продуктовой сборке те же импорты смотрят в каталог продукта, а не в банк React. */
-function productCatalog(): Plugin {
-  return {
-    name: 'product-catalog',
-    enforce: 'pre',
-    async resolveId(source, importer) {
-      if (!importer || !/(questions|exercises|quizzes)\.react(\.ts)?$/.test(source)) return
-      const swapped = source.replace('.react.ts', '.product.ts').replace('.react', '.product')
-      if (swapped === source) return
-      const resolved = await this.resolve(swapped, importer, { skipSelf: true })
-      return resolved?.id
-    },
-  }
-}
-
 /** Проектный сайт GitHub Pages живёт в подкаталоге; пользовательский — в корне. */
 function pagesBase(): string {
   const raw = process.env.VITE_BASE?.trim() || '/'
@@ -73,7 +58,7 @@ export default defineConfig(({ mode }) => {
   const product = mode === 'product'
   return {
     base: pages ? pagesBase() : '/',
-    plugins: [react(), ...(product ? [productCatalog(), productEntry()] : []), ...(pages ? [pagesEntry()] : [])],
+    plugins: [react(), ...(product ? [productEntry()] : []), ...(pages ? [pagesEntry()] : [])],
     server: product ? { port: 5175 } : undefined,
     build: {
       rolldownOptions: {
