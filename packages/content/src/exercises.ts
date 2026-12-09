@@ -99,8 +99,34 @@ const quiz = z.object({
   answer: z.number().int().nonnegative(),
 });
 
+/**
+ * Сборка ответа по ролям: каждая плашка занимает свой слот.
+ * `lesson` — полный ответ в уроке, у слота есть отдельное задание повторения.
+ * `review` — один слот без соседей, чтобы запомнившаяся часть не подсказывала остальные.
+ */
+const assemble = z.object({
+  ...base,
+  type: z.literal('assemble'),
+  placement: z.enum(['lesson', 'review']).default('lesson'),
+  slots: z
+    .array(
+      z.object({
+        id: kebab,
+        /** Роль слота, без текста правильной плашки */
+        role: text,
+        /** id плашки, которая должна стоять в слоте */
+        chip: kebab,
+        /** id упражнения повторения этой части. Только у сборки в уроке */
+        review: kebab.optional(),
+      }),
+    )
+    .min(1)
+    .max(4),
+  chips: z.array(z.object({ id: kebab, text })).min(2),
+});
+
 export const exerciseSchema = z
-  .discriminatedUnion('type', [predictOutput, findBug, parsons, fillTokens, order, chooseTool, quiz])
+  .discriminatedUnion('type', [predictOutput, findBug, parsons, fillTokens, order, chooseTool, quiz, assemble])
   .superRefine((ex, ctx) => {
     const issue = (message: string) => ctx.addIssue({ code: 'custom', message: `${ex.id}: ${message}` });
 
@@ -125,6 +151,24 @@ export const exerciseSchema = z
     if (ex.type === 'parsons') {
       const overlap = ex.distractors.filter((d) => ex.lines.includes(d));
       if (overlap.length) issue(`строки-ловушки совпадают с правильными: ${overlap.join(' | ')}`);
+    }
+    if (ex.type === 'assemble') {
+      const slotIds = ex.slots.map((slot) => slot.id);
+      if (new Set(slotIds).size !== slotIds.length) issue('слоты повторяются');
+      const chipIds = ex.chips.map((chip) => chip.id);
+      if (new Set(chipIds).size !== chipIds.length) issue('плашки повторяются');
+      const texts = ex.chips.map((chip) => chip.text);
+      if (new Set(texts).size !== texts.length) issue('тексты плашек повторяются');
+      const wanted = ex.slots.map((slot) => slot.chip);
+      if (new Set(wanted).size !== wanted.length) issue('слоты ждут одну и ту же плашку');
+      for (const chip of wanted) if (!chipIds.includes(chip)) issue(`слот ссылается на неизвестную плашку ${chip}`);
+      if (chipIds.every((id) => wanted.includes(id))) issue('нет плашки-заблуждения');
+      if (ex.placement === 'lesson') {
+        if (ex.slots.some((slot) => !slot.review)) issue('у слота урока нет задания повторения');
+        const reviews = ex.slots.map((slot) => slot.review);
+        if (new Set(reviews).size !== reviews.length) issue('задания повторения повторяются');
+      }
+      if (ex.placement === 'review' && ex.slots.some((slot) => slot.review)) issue('задание повторения не ссылается на следующее');
     }
   });
 

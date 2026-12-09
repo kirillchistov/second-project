@@ -81,6 +81,15 @@ const runBody = z.object({
         attempts: z.number().int().min(1).max(100),
         mode: z.enum(['voice', 'explain', 'quiz']).optional(),
         hints: z.number().int().min(0).max(10).optional(),
+        parts: z
+          .array(
+            z.object({
+              itemId: z.string().min(1).max(200),
+              outcome: z.enum(['again', 'hard', 'good', 'easy']),
+            }),
+          )
+          .max(4)
+          .optional(),
       }),
     )
     .min(1)

@@ -9,7 +9,28 @@ export type Answer =
   /** fill-tokens: токены по порядку пропусков */
   | { kind: 'tokens'; tokens: string[] }
   /** order, parsons: собранная последовательность */
-  | { kind: 'sequence'; items: string[] };
+  | { kind: 'sequence'; items: string[] }
+  /** assemble: id слота → id плашки. Пустой слот в записи отсутствует */
+  | { kind: 'slots'; placed: Readonly<Record<string, string>> };
+
+export interface SlotGrade {
+  slotId: string;
+  ok: boolean;
+  /** id упражнения повторения этой части, если слот за ним закреплён */
+  reviewId?: string;
+}
+
+/** По слотам: своя плашка на месте. Пустой слот и чужая плашка — промах. */
+export function gradeSlots(
+  exercise: Extract<Exercise, { type: 'assemble' }>,
+  placed: Readonly<Record<string, string>>,
+): SlotGrade[] {
+  return exercise.slots.map((slot) => ({
+    slotId: slot.id,
+    ok: placed[slot.id] === slot.chip,
+    reviewId: slot.review,
+  }));
+}
 
 function sameSequence(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
@@ -36,6 +57,8 @@ export function checkAnswer(exercise: Exercise, answer: Answer): boolean {
           exercise.lines.map((l) => l.trimEnd()),
         )
       );
+    case 'assemble':
+      return answer.kind === 'slots' && gradeSlots(exercise, answer.placed).every((slot) => slot.ok);
   }
 }
 
@@ -57,5 +80,9 @@ export function correctAnswerText(exercise: Exercise): string {
       return exercise.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
     case 'parsons':
       return exercise.lines.join('\n');
+    case 'assemble': {
+      const text = new Map(exercise.chips.map((chip) => [chip.id, chip.text]));
+      return exercise.slots.map((slot) => `${slot.role}: ${text.get(slot.chip) ?? slot.chip}`).join('\n');
+    }
   }
 }

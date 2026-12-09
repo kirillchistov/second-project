@@ -425,6 +425,61 @@ a.commit__link:hover {
   color: var(--text-muted);
 }
 
+.assemble {
+  display: grid;
+  gap: 8px;
+}
+
+.assemble__slot {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.assemble__slot:disabled {
+  cursor: default;
+}
+
+.assemble__slot.is-selected {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.assemble__slot.is-correct {
+  border-style: solid;
+  border-color: var(--good);
+  background: var(--junior-soft);
+}
+
+.assemble__slot.is-wrong {
+  border-style: solid;
+  border-color: var(--low);
+  background: var(--pitfall-bg);
+}
+
+.assemble__role {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.assemble__chip {
+  font-weight: 600;
+}
+
+.assemble__need {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 .code-lines {
   border: 1px solid var(--border);
   border-radius: var(--radius);

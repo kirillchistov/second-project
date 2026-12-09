@@ -1,4 +1,4 @@
-import { foldRuns, lessonXp, localDay, review, runFromSession, summarize, type LessonRun, type SessionState, type StoredCard } from '@rr/core';
+import { foldRuns, lessonXp, localDay, resultUpdates, review, runFromSession, summarize, type LessonRun, type SessionState, type StoredCard } from '@rr/core';
 import { CATALOG_ID } from '../catalog/site';
 import { ITEMS } from './content';
 
@@ -40,12 +40,12 @@ export function applySession(
   let backlog = [...progress.backlog];
 
   for (const [itemId, result] of Object.entries(session.results)) {
-    const skill = skillOf(itemId);
-    if (!skill) continue;
-    cards[skill] = review(cards[skill], result.first, now);
-    backlog = result.first === 'again'
-      ? backlog.includes(itemId) ? backlog : [...backlog, itemId]
-      : backlog.filter((id) => id !== itemId);
+    for (const update of resultUpdates({ itemId, first: result.first, parts: result.parts }, skillOf)) {
+      cards[update.skill] = review(cards[update.skill], update.outcome, now);
+      backlog = update.outcome === 'again'
+        ? backlog.includes(update.itemId) ? backlog : [...backlog, update.itemId]
+        : backlog.filter((id) => id !== update.itemId);
+    }
   }
 
   const lessonsDone = { ...progress.lessonsDone };

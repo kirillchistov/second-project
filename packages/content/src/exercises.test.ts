@@ -28,7 +28,7 @@ describe('банк упражнений', () => {
 
   test('есть хотя бы по одному упражнению каждого типа', () => {
     const types = new Set(EXERCISES.map((e) => e.type));
-    expect([...types].sort()).toEqual(['choose-tool', 'fill-tokens', 'find-bug', 'order', 'parsons', 'predict-output', 'quiz']);
+    expect([...types].sort()).toEqual(['assemble', 'choose-tool', 'fill-tokens', 'find-bug', 'order', 'parsons', 'predict-output', 'quiz']);
   });
 });
 

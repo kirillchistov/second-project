@@ -132,9 +132,9 @@ export function LessonPage({ review = false }: { review?: boolean }) {
             key={`${item.id}:${state.position}`}
             item={item}
             revealed={revealed}
-            onAnswer={(outcome, feedback, meta) => {
+            onAnswer={(outcome, feedback, meta, parts) => {
               if (outcome !== 'again') burst(bodyRef.current);
-              dispatch({ type: 'answer', outcome, meta });
+              dispatch({ type: 'answer', outcome, meta, parts });
               if (!feedback) dispatch({ type: 'continue' });
             }}
           />
@@ -142,7 +142,11 @@ export function LessonPage({ review = false }: { review?: boolean }) {
       </div>
       {revealed && graded && state.last && (
         <div className={`lesson__feedback ${state.last.correct ? 'is-correct' : 'is-wrong'}`}>
-          <p className="lesson__feedback-title">{feedbackLine(state.last.correct, state.combo, state.position)}</p>
+          <p className="lesson__feedback-title">
+            {item && state.results[item.id]?.parts?.some((part) => part.outcome === 'again')
+              ? 'Пропущенные части ушли в повторение'
+              : feedbackLine(state.last.correct, state.combo, state.position)}
+          </p>
           {!state.last.correct && <p className="lesson__feedback-answer">Правильно: {correctAnswerText(graded)}</p>}
           <p>{graded.explanation}</p>
           {item?.kind === 'card' && paths.question && (

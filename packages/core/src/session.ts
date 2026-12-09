@@ -10,6 +10,12 @@ export interface AnswerMeta {
   hints: number;
 }
 
+/** Исход одной части сборки. id — элемент повторения, не сама сборка. */
+export interface PartResult {
+  itemId: string;
+  outcome: Outcome;
+}
+
 /**
  * Ход урока как чистый редьюсер: UI только отправляет события и рисует состояние.
  * Ошибка не «отнимает жизнь», а возвращает задание в конец урока — урок не закончится, пока всё не решено.
@@ -21,6 +27,11 @@ export interface ItemResult {
   solved: boolean;
   /** Способ и подсказки первой попытки — для метрики «без подсказок» */
   meta?: AnswerMeta;
+  /**
+   * Части сборки с первой попытки. Пока они есть, в повторение уходят они,
+   * а не задание целиком, и в этом же уроке сборка второй раз не показывается.
+   */
+  parts?: PartResult[];
 }
 
 export interface SessionState {
@@ -36,7 +47,7 @@ export interface SessionState {
 
 export type SessionAction =
   /** Ответ на упражнение или самооценка карточки */
-  | { type: 'answer'; outcome: Outcome; meta?: AnswerMeta }
+  | { type: 'answer'; outcome: Outcome; meta?: AnswerMeta; parts?: PartResult[] }
   | { type: 'continue' };
 
 export function startSession(items: LessonItem[]): SessionState {
@@ -53,17 +64,25 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       const item = currentItem(state);
       if (!item || state.phase !== 'answering') return state;
       const correct = action.outcome !== 'again';
+      // Сборка закрывает урок с первой попытки: промахнутые части уйдут в повторение, а не в конец очереди
+      const hold = (action.parts?.length ?? 0) > 0;
       const prev = state.results[item.id];
       const result: ItemResult = prev
-        ? { ...prev, attempts: prev.attempts + 1, solved: correct }
-        : { first: action.outcome, attempts: 1, solved: correct, meta: action.meta };
+        ? { ...prev, attempts: prev.attempts + 1, solved: correct || hold }
+        : {
+            first: action.outcome,
+            attempts: 1,
+            solved: correct || hold,
+            meta: action.meta,
+            ...(action.parts?.length ? { parts: action.parts } : {}),
+          };
       return {
         ...state,
         phase: 'feedback',
         last: { correct, outcome: action.outcome },
         results: { ...state.results, [item.id]: result },
-        // Ошибку повторяем в конце урока
-        queue: correct ? state.queue : [...state.queue, item],
+        // Ошибку повторяем в конце урока. Сборку — нет: соседние слоты подсказали бы потерянную часть
+        queue: correct || hold ? state.queue : [...state.queue, item],
         combo: correct ? state.combo + 1 : 0,
       };
     }

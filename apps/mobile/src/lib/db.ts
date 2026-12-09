@@ -10,6 +10,7 @@ import {
   QUEST_XP,
   questFrom,
   questProgress,
+  resultUpdates,
   review,
   runFromSession,
   sessionDayStats,
@@ -272,31 +273,31 @@ export async function saveSession(
   await db.withExclusiveTransactionAsync(async (txn) => {
     let backlogClosed = 0;
     for (const [itemId, result] of Object.entries(session.results)) {
-      const item = ITEMS.get(itemId);
-      if (!item) continue;
-      const row = await txn.getFirstAsync<{ card: string }>('SELECT card FROM skill_cards WHERE skill = ?', item.skill);
-      const card = review(row ? (JSON.parse(row.card) as StoredCard) : undefined, result.first, now);
-      await txn.runAsync(
-        'INSERT INTO skill_cards (skill, card) VALUES (?, ?) ON CONFLICT(skill) DO UPDATE SET card = excluded.card',
-        item.skill,
-        JSON.stringify(card),
-      );
-      await txn.runAsync(
-        'INSERT INTO attempts (item_id, skill, outcome, attempts, lesson_id, at, mode, hints) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        itemId,
-        item.skill,
-        result.first,
-        result.attempts,
-        lessonId,
-        at,
-        result.meta?.mode ?? null,
-        result.meta?.hints ?? 0,
-      );
-      if (result.first === 'again') {
-        await txn.runAsync('INSERT OR IGNORE INTO backlog (item_id, added_at) VALUES (?, ?)', itemId, at);
-      } else {
-        const removed = await txn.runAsync('DELETE FROM backlog WHERE item_id = ?', itemId);
-        backlogClosed += removed.changes;
+      for (const update of resultUpdates({ itemId, first: result.first, parts: result.parts }, (id) => ITEMS.get(id)?.skill)) {
+        const row = await txn.getFirstAsync<{ card: string }>('SELECT card FROM skill_cards WHERE skill = ?', update.skill);
+        const card = review(row ? (JSON.parse(row.card) as StoredCard) : undefined, update.outcome, now);
+        await txn.runAsync(
+          'INSERT INTO skill_cards (skill, card) VALUES (?, ?) ON CONFLICT(skill) DO UPDATE SET card = excluded.card',
+          update.skill,
+          JSON.stringify(card),
+        );
+        await txn.runAsync(
+          'INSERT INTO attempts (item_id, skill, outcome, attempts, lesson_id, at, mode, hints) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          update.itemId,
+          update.skill,
+          update.outcome,
+          result.attempts,
+          lessonId,
+          at,
+          result.meta?.mode ?? null,
+          result.meta?.hints ?? 0,
+        );
+        if (update.outcome === 'again') {
+          await txn.runAsync('INSERT OR IGNORE INTO backlog (item_id, added_at) VALUES (?, ?)', update.itemId, at);
+        } else {
+          const removed = await txn.runAsync('DELETE FROM backlog WHERE item_id = ?', update.itemId);
+          backlogClosed += removed.changes;
+        }
       }
     }
 

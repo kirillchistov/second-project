@@ -523,6 +523,96 @@
     - Ввод 'b' прерывает фоновый рендер, его результат отброшен
     - Срочный рендер и коммит с query = 'ab'
     - Фоновый рендер и коммит с deferredQuery = 'ab'
+- id: use-deferred-value-assemble
+  skill: deferred-value-assemble
+  question: use-deferred-value
+  difficulty: 3
+  prompt: Соберите, что делает `useDeferredValue` и чем он отличается от debounce. В каждый слот — одна плашка.
+  explanation: "Хук отдаёт отстающую копию. Сразу идёт срочный рендер со старым значением, затем прерываемый фоновый с новым. Фиксированной паузы нет: это не debounce и не способ реже ходить в сеть."
+  type: assemble
+  placement: lesson
+  slots:
+    - id: gives
+      role: Что отдаёт
+      chip: lagging-copy
+      review: deferred-lagging-copy-part
+    - id: now
+      role: Что происходит сразу
+      chip: urgent-old
+      review: deferred-urgent-old-part
+    - id: next
+      role: Что происходит следом
+      chip: interruptible-new
+      review: deferred-interruptible-part
+    - id: absent
+      role: Чего нет по сравнению с debounce
+      chip: no-fixed-delay
+      review: deferred-no-delay-part
+  chips: &deferred-chips
+    - id: lagging-copy
+      text: Отстающая копия значения
+    - id: urgent-old
+      text: Срочный рендер со старым
+    - id: interruptible-new
+      text: Прерываемый фон с новым
+    - id: no-fixed-delay
+      text: Без фиксированной задержки
+    - id: fixed-pause
+      text: Фиксированная пауза ввода
+    - id: fewer-requests
+      text: Меньше запросов к сети
+- id: deferred-lagging-copy-part
+  skill: deferred-lagging-copy
+  question: use-deferred-value
+  difficulty: 2
+  prompt: Одна часть ответа про `useDeferredValue`. Выберите плашку для этого слота.
+  explanation: Хук отдаёт отстающую копию значения. Это не пауза и не способ реже ходить в сеть.
+  type: assemble
+  placement: review
+  slots:
+    - id: gives
+      role: Что отдаёт
+      chip: lagging-copy
+  chips: *deferred-chips
+- id: deferred-urgent-old-part
+  skill: deferred-urgent-old
+  question: use-deferred-value
+  difficulty: 2
+  prompt: Одна часть ответа про `useDeferredValue`. Выберите плашку для этого слота.
+  explanation: Сразу идёт срочный рендер со старым значением, ввод не ждёт тяжёлую работу.
+  type: assemble
+  placement: review
+  slots:
+    - id: now
+      role: Что происходит сразу
+      chip: urgent-old
+  chips: *deferred-chips
+- id: deferred-interruptible-part
+  skill: deferred-interruptible
+  question: use-deferred-value
+  difficulty: 2
+  prompt: Одна часть ответа про `useDeferredValue`. Выберите плашку для этого слота.
+  explanation: Следом идёт прерываемый фоновый рендер с новым значением. Новый ввод бросает незаконченный фон.
+  type: assemble
+  placement: review
+  slots:
+    - id: next
+      role: Что происходит следом
+      chip: interruptible-new
+  chips: *deferred-chips
+- id: deferred-no-delay-part
+  skill: deferred-no-delay
+  question: use-deferred-value
+  difficulty: 2
+  prompt: Одна часть ответа про `useDeferredValue`. Выберите плашку для этого слота.
+  explanation: "В отличие от debounce фиксированной задержки нет: на быстром устройстве значение догоняет почти сразу."
+  type: assemble
+  placement: review
+  slots:
+    - id: absent
+      role: Чего нет по сравнению с debounce
+      chip: no-fixed-delay
+  chips: *deferred-chips
 
 # use-hook: принято из черновика 2026-10-11
 - id: use-hook-vs-other-hooks

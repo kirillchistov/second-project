@@ -15,6 +15,33 @@ export interface RunResult {
   attempts: number;
   mode?: AnswerMode;
   hints?: number;
+  /** Части сборки. Пока они есть, карточки и backlog двигают они, а не задание целиком. */
+  parts?: { itemId: string; outcome: Outcome }[];
+}
+
+export interface SkillUpdate {
+  skill: string;
+  outcome: Outcome;
+  /** Элемент, который попадает в backlog или уходит из него */
+  itemId: string;
+}
+
+/**
+ * Какие навыки двигает результат. У сборки это части: промах по одной
+ * не ставит в повтор весь ответ и не закрывает остальные части.
+ */
+export function resultUpdates(
+  result: { itemId: string; first: Outcome; parts?: { itemId: string; outcome: Outcome }[] },
+  skillOf: (itemId: string) => string | undefined,
+): SkillUpdate[] {
+  if (result.parts?.length) {
+    return result.parts.flatMap((part) => {
+      const skill = skillOf(part.itemId);
+      return skill ? [{ skill, outcome: part.outcome, itemId: part.itemId }] : [];
+    });
+  }
+  const skill = skillOf(result.itemId);
+  return skill ? [{ skill, outcome: result.first, itemId: result.itemId }] : [];
 }
 
 export interface LessonRun {
@@ -41,6 +68,7 @@ export function runFromSession(
       first: r.first,
       attempts: r.attempts,
       ...(r.meta ? { mode: r.meta.mode, hints: r.meta.hints } : {}),
+      ...(r.parts?.length ? { parts: r.parts } : {}),
     })),
   };
 }
@@ -93,13 +121,13 @@ export function foldRuns(runs: readonly LessonRun[], skillOf: (itemId: string) =
   for (const run of [...runs].sort(compareRuns)) {
     const at = new Date(run.completedAt);
     for (const r of run.results) {
-      const skill = skillOf(r.itemId);
-      if (!skill) continue;
-      cards[skill] = review(cards[skill], r.first, at);
-      if (r.first === 'again') {
-        if (!backlog.has(r.itemId)) backlog.set(r.itemId, run.completedAt);
-      } else {
-        backlog.delete(r.itemId);
+      for (const update of resultUpdates(r, skillOf)) {
+        cards[update.skill] = review(cards[update.skill], update.outcome, at);
+        if (update.outcome === 'again') {
+          if (!backlog.has(update.itemId)) backlog.set(update.itemId, run.completedAt);
+        } else {
+          backlog.delete(update.itemId);
+        }
       }
     }
     activity[run.day] = (activity[run.day] ?? 0) + runXp(run);

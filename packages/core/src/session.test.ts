@@ -36,6 +36,16 @@ test('ошибка возвращает задание в конец, в пов�
   expect(summarize(s)).toMatchObject({ firstTry: 1, perfect: false, mistakes: ['a'] });
 });
 
+test('сборка не возвращается в конец урока, части сохраняются с первой попытки', () => {
+  const parts = [{ itemId: 'ex:deferred-no-delay-part', outcome: 'again' as const }];
+  let s = run(startSession([item('burger'), item('next')]), [{ type: 'answer', outcome: 'again', parts }]);
+  expect(s.queue.map((entry) => entry.id)).toEqual(['burger', 'next']);
+  expect(s.results.burger).toMatchObject({ first: 'again', solved: true, parts });
+  s = run(s, [{ type: 'continue' }, { type: 'answer', outcome: 'good' }, { type: 'continue' }]);
+  expect(s.phase).toBe('done');
+  expect(summarize(s).mistakes).toEqual(['burger']);
+});
+
 test('события вне своей фазы игнорируются', () => {
   const s = startSession([item('a')]);
   expect(sessionReducer(s, { type: 'continue' })).toBe(s);

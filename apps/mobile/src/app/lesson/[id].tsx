@@ -22,6 +22,7 @@ import {
   type AnswerMeta,
   type LessonItem,
   type Outcome,
+  type PartResult,
 } from '@rr/core';
 import { burst, celebrate } from '@/lib/confetti';
 import { ScrollLockContext } from '@/lib/scrollLock';
@@ -115,18 +116,18 @@ export default function LessonScreen() {
       });
   }, [state, items.length, lesson?.id, progress, isReview]);
 
-  const answer = (outcome: Outcome, feedback: boolean, meta?: AnswerMeta) => {
+  const answer = (outcome: Outcome, feedback: boolean, meta?: AnswerMeta, parts?: PartResult[]) => {
     if (!item) return;
     const correct = outcome !== 'again';
     if (correct) burst();
     if (!feedback) {
       // Самооценка или разбор ИИ: результат уже на экране — отдельная панель не нужна
-      dispatch({ type: 'answer', outcome, meta });
+      dispatch({ type: 'answer', outcome, meta, parts });
       dispatch({ type: 'continue' });
       return;
     }
     Haptics.notificationAsync(correct ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
-    dispatch({ type: 'answer', outcome, meta });
+    dispatch({ type: 'answer', outcome, meta, parts });
   };
 
   if (items.length === 0) {
@@ -218,7 +219,10 @@ export default function LessonScreen() {
           style={[styles.feedback, { backgroundColor: state.last.correct ? c.successSoft : c.dangerSoft, paddingBottom: insets.bottom + 12 }]}
         >
           <Text style={[styles.feedbackTitle, { color: state.last.correct ? c.success : c.danger }]}>
-            {fibiFace(state.last.correct ? 'happy' : 'sad')}  {fibiLine(state.last.correct, state.combo, state.position)}
+            {fibiFace(state.last.correct ? 'happy' : 'sad')}{' '}
+            {item && state.results[item.id]?.parts?.some((part) => part.outcome === 'again')
+              ? 'Пропущенные части ушли в повторение'
+              : fibiLine(state.last.correct, state.combo, state.position)}
           </Text>
           <ScrollView style={{ maxHeight: feedbackMaxHeight }}>
             {!state.last.correct && (

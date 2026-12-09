@@ -1,6 +1,6 @@
 import { loadExercises } from '@rr/content/node';
 import { describe, expect, test } from 'vitest';
-import { checkAnswer, correctAnswerText } from './check.ts';
+import { checkAnswer, correctAnswerText, gradeSlots } from './check.ts';
 
 const byId = new Map(loadExercises().map((e) => [e.id, e]));
 const get = (id: string) => {
@@ -35,6 +35,19 @@ describe('проверка ответов', () => {
     expect(checkAnswer(ex, { kind: 'sequence', items: ex.lines })).toBe(true);
     expect(checkAnswer(ex, { kind: 'sequence', items: [...ex.lines.slice(0, 5), '  }, []);', ...ex.lines.slice(6)] })).toBe(false);
     expect(checkAnswer(ex, { kind: 'choice', index: 0 })).toBe(false);
+  });
+
+  test('сборка: все слоты на месте, пустой слот и заблуждение — промах', () => {
+    const ex = get('use-deferred-value-assemble');
+    if (ex.type !== 'assemble') throw new Error('ожидалась сборка');
+    const full = Object.fromEntries(ex.slots.map((slot) => [slot.id, slot.chip]));
+    expect(checkAnswer(ex, { kind: 'slots', placed: full })).toBe(true);
+    const empty = { ...full };
+    delete empty.absent;
+    expect(checkAnswer(ex, { kind: 'slots', placed: empty })).toBe(false);
+    expect(gradeSlots(ex, empty).find((slot) => slot.slotId === 'absent')).toMatchObject({ ok: false, reviewId: 'deferred-no-delay-part' });
+    expect(checkAnswer(ex, { kind: 'slots', placed: { ...full, absent: 'fixed-pause' } })).toBe(false);
+    expect(correctAnswerText(ex)).toContain('Без фиксированной задержки');
   });
 
   test('у каждого упражнения есть текст правильного ответа', () => {

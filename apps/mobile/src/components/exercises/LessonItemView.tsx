@@ -1,5 +1,7 @@
-import type { AnswerMeta, LessonItem, Outcome } from '@rr/core';
+import type { AnswerMeta, LessonItem, Outcome, PartResult } from '@rr/core';
+import { gradeSlots } from '@rr/core';
 import { ArrangeExercise } from './ArrangeExercise';
+import { AssembleExercise } from './AssembleExercise';
 import { CardExercise } from './CardExercise';
 import { ChoiceExercise } from './ChoiceExercise';
 import { FillTokensExercise } from './FillTokensExercise';
@@ -14,7 +16,7 @@ export function LessonItemView({
   item: LessonItem;
   revealed: boolean;
   /** `feedback` — показать панель разбора; самооценка карточки разбора не требует */
-  onAnswer: (outcome: Outcome, feedback: boolean, meta?: AnswerMeta) => void;
+  onAnswer: (outcome: Outcome, feedback: boolean, meta?: AnswerMeta, parts?: PartResult[]) => void;
 }) {
   if (item.kind === 'card') return <CardExercise question={item.question} quiz={item.quiz} revealed={revealed} onAnswer={onAnswer} />;
 
@@ -34,5 +36,19 @@ export function LessonItemView({
     case 'order':
     case 'parsons':
       return <ArrangeExercise exercise={ex} revealed={revealed} onSubmit={onSubmit} />;
+    case 'assemble':
+      return (
+        <AssembleExercise
+          exercise={ex}
+          revealed={revealed}
+          onSubmit={(placed) => {
+            const grades = gradeSlots(ex, placed);
+            const parts = grades.flatMap((grade) =>
+              grade.reviewId ? [{ itemId: `ex:${grade.reviewId}`, outcome: grade.ok ? 'good' as const : 'again' as const }] : [],
+            );
+            onAnswer(grades.every((grade) => grade.ok) ? 'good' : 'again', true, undefined, parts.length ? parts : undefined);
+          }}
+        />
+      );
   }
 }

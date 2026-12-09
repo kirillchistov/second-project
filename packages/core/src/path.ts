@@ -78,6 +78,8 @@ export function buildPath(content: PathContent): PathUnit[] {
   const exercisesByQuestion = new Map<string, Exercise[]>();
   for (const ex of content.exercises) {
     if (!ex.question || ex.type === 'quiz') continue;
+    // Часть ответа повторяется отдельно, без соседних слотов того же вопроса
+    if (ex.type === 'assemble' && ex.placement === 'review') continue;
     exercisesByQuestion.set(ex.question, [...(exercisesByQuestion.get(ex.question) ?? []), ex]);
   }
 
